@@ -78,11 +78,9 @@ public final class Draw {
 
     public static void v(VertexConsumer vc, double x, double y, double z, float u, float v, float r, float g, float b, float a) {
         vc.addVertex(matrix, (float) (x - cx), (float) (y - cy), (float) (z - cz))
-                .setColor(r, g, b, Mth.clamp(a, 0.0F, 1.0F))
                 .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(0.0F, 1.0F, 0.0F);
+                .setColor(r, g, b, Mth.clamp(a, 0.0F, 1.0F))
+                .setLight(LightTexture.FULL_BRIGHT);
     }
 
     public static void billboard(VertexConsumer vc, double x, double y, double z, float size, float rot, float r, float g, float b, float a) {
