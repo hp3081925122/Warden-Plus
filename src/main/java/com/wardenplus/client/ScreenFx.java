@@ -1,28 +1,63 @@
 package com.wardenplus.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.hp.hpslib.camera.HpsCameraShake;
+import org.hp.hpslib.render.screen.HpsScreenFx;
 
+// 客户端屏震与屏幕叠加后效入口：统一委托 HPSlib 全局引擎，获得跨模组上限封顶与光敏安全配置。
 public final class ScreenFx {
-    private static final RandomSource RANDOM = RandomSource.create();
-    private static float shake, shakeDecay, flash, flashR, flashG, flashB, vignette, vignetteTarget, pulse;
-    private static float vignetteR = .05F, vignetteG = .3F, vignetteB = .4F;
-    private ScreenFx() {}
-    public static void shakeAt(Vec3 pos,float strength,float range){Player p=Minecraft.getInstance().player;if(p==null)return;double d=p.position().distanceTo(pos);if(d>range)return;float s=strength*(float)(1-d/range);if(s>shake){shake=s;shakeDecay=Math.max(.05F,s/14);}}
-    public static void flash(float r,float g,float b,float a){if(a>flash){flash=a;flashR=r;flashG=g;flashB=b;}}
-    public static void vignette(float a,float r,float g,float b){vignetteTarget=Math.max(vignetteTarget,a);vignetteR=r;vignetteG=g;vignetteB=b;}
-    public static void pulse(float a){pulse=Math.max(pulse,a);}
-    public static void tick(){shake=Math.max(0,shake-shakeDecay);flash=Math.max(0,flash-.06F);pulse=Math.max(0,pulse-.08F);vignette+=(vignetteTarget-vignette)*.2F;vignetteTarget=0;}
-    public static float shakePitch(){return shake<=0?0:(RANDOM.nextFloat()-.5F)*shake*2;}
-    public static float shakeYaw(){return shake<=0?0:(RANDOM.nextFloat()-.5F)*shake*2;}
-    public static float shakeRoll(){return shake<=0?0:(RANDOM.nextFloat()-.5F)*shake*1.2F;}
-    public static void render(GuiGraphicsExtractor g, DeltaTracker delta){int w=g.guiWidth(),h=g.guiHeight();float v=Mth.clamp(vignette+pulse,0,1);if(v>.01F)g.fill(0,0,w,h,((int)(v*120)<<24)|((int)(vignetteR*255)<<16)|((int)(vignetteG*255)<<8)|(int)(vignetteB*255));if(flash>.01F)g.fill(0,0,w,h,((int)(Mth.clamp(flash,0,1)*255)<<24)|((int)(flashR*255)<<16)|((int)(flashG*255)<<8)|(int)(flashB*255));}
+    private static int lastVignetteRgb = 0x0D4D66;
+
+    private ScreenFx() {
+    }
+
+    public static void shakeAt(Vec3 pos, float strength, float range) {
+        if (pos == null || strength <= 0.001F || range <= 0.001F) {
+            return;
+        }
+        HpsCameraShake.shakeAt(pos, range, Mth.clamp(strength * 0.55F, 0.0F, 1.0F));
+    }
+
+    public static void flash(float r, float g, float b, float amount) {
+        HpsScreenFx.flash(amount, toRgb(r, g, b));
+    }
+
+    public static void vignette(float amount, float r, float g, float b) {
+        lastVignetteRgb = toRgb(r, g, b);
+        HpsScreenFx.sustainVignette(amount, lastVignetteRgb);
+    }
+
+    public static void pulse(float amount) {
+        HpsScreenFx.pulse(amount, lastVignetteRgb);
+    }
+
+    public static void tick() {
+        // 状态衰减已由 HPSlib 全局客户端 tick 统一维护。
+    }
+
+    public static float shakePitch() {
+        return 0.0F;
+    }
+
+    public static float shakeYaw() {
+        return 0.0F;
+    }
+
+    public static float shakeRoll() {
+        return 0.0F;
+    }
+
+    public static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
+        // 屏幕闪光、柔边暗角与脉冲绘制已由 HPSlib 全局叠加层统一渲染。
+    }
+
+    private static int toRgb(float r, float g, float b) {
+        int ri = Mth.clamp(Math.round(r * 255.0F), 0, 255);
+        int gi = Mth.clamp(Math.round(g * 255.0F), 0, 255);
+        int bi = Mth.clamp(Math.round(b * 255.0F), 0, 255);
+        return (ri << 16) | (gi << 8) | bi;
+    }
 }
-
-

@@ -1,12 +1,11 @@
 package com.wardenplus.client;
 
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.LinkedHashMap;
-import java.util.SequencedMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import net.minecraft.client.Camera;
-
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -18,8 +17,8 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 public final class Draw {
-    private static final SequencedMap<RenderType, ByteBufferBuilder> FIXED = new LinkedHashMap<>();
-    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediateWithBuffers(FIXED, new ByteBufferBuilder(256));
+    private static final Set<RenderType> USED = new LinkedHashSet<>();
+    private static MultiBufferSource.BufferSource buffers;
     private static Matrix4f matrix;
     private static double cx;
     private static double cy;
@@ -32,6 +31,8 @@ public final class Draw {
     }
 
     public static void begin(PoseStack.Pose p, Camera camera, float pt) {
+        buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        USED.clear();
         matrix = p.pose();
         Vec3 c = camera.position();
         cx = c.x;
@@ -43,7 +44,12 @@ public final class Draw {
     }
 
     public static void end() {
-        BUFFERS.endBatch();
+        if (buffers != null) {
+            for (RenderType type : USED) {
+                buffers.endBatch(type);
+            }
+        }
+        USED.clear();
     }
 
     public static Vec3 camera() {
@@ -63,15 +69,15 @@ public final class Draw {
     }
 
     public static VertexConsumer buffer(RenderType type) {
-        if (FIXED.isEmpty()) {
-            FIXED.put(WpRenderTypes.SOLID, new ByteBufferBuilder(WpRenderTypes.SOLID.bufferSize()));
+        if (buffers == null) {
+            buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         }
-        FIXED.computeIfAbsent(type, t -> new ByteBufferBuilder(t.bufferSize()));
-        return BUFFERS.getBuffer(type);
+        USED.add(type);
+        return buffers.getBuffer(type);
     }
 
     public static void v(VertexConsumer vc, double x, double y, double z, float u, float v, float r, float g, float b, float a) {
-        vc.addVertex(matrix, (float) (x - cx), (float) (y - cy), (float) (z - cz)).setColor(r, g, b, Mth.clamp(a, 0.0F, 1.0F)).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0.0F, 1.0F, 0.0F);
+        vc.addVertex(matrix, (float) (x - cx), (float) (y - cy), (float) (z - cz)).setUv(u, v).setColor(r, g, b, Mth.clamp(a, 0.0F, 1.0F)).setLight(0xF000F0);
     }
 
     public static void billboard(VertexConsumer vc, double x, double y, double z, float size, float rot, float r, float g, float b, float a) {
