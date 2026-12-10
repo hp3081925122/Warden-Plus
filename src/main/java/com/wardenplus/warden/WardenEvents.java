@@ -11,12 +11,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -53,13 +55,19 @@ public final class WardenEvents {
             return;
         }
         if (WardenVariant.of(warden) == WardenVariant.NONE) {
-            return;
-        }
-        if (warden.tickCount % 100 == 0) {
-            warden.getBrain().setMemoryWithExpiry(MemoryModuleType.DIG_COOLDOWN, Unit.INSTANCE, 1200L);
+            if (!WpConfig.ENHANCE_ALL_WARDENS.get()) {
+                return;
+            }
+            autoEnhance(warden, true);
+            if (WardenVariant.of(warden) == WardenVariant.NONE) {
+                return;
+            }
         }
         WardenController c = WardenControllers.get(warden);
         if (c != null) {
+            if (shouldPreventDig(warden, c) && (warden.tickCount % 20 == 0 || !warden.getBrain().hasMemoryValue(MemoryModuleType.DIG_COOLDOWN))) {
+                warden.getBrain().setMemoryWithExpiry(MemoryModuleType.DIG_COOLDOWN, Unit.INSTANCE, 1200L);
+            }
             c.tick();
         }
     }
@@ -76,10 +84,14 @@ public final class WardenEvents {
             warden.setPos(warden.getX(), Math.max(gy, warden.getY()), warden.getZ());
         }
         if (WardenVariant.of(warden) == WardenVariant.NONE) {
-            AttributeInstance health = warden.getAttribute(Attributes.MAX_HEALTH);
-            if (health != null && health.getModifier(HEALTH_ID) != null) {
-                health.removeModifier(HEALTH_ID);
-                warden.setHealth(Math.min(warden.getHealth(), warden.getMaxHealth()));
+            if (WpConfig.ENHANCE_ALL_WARDENS.get()) {
+                autoEnhance(warden, false);
+            } else {
+                AttributeInstance health = warden.getAttribute(Attributes.MAX_HEALTH);
+                if (health != null && health.getModifier(HEALTH_ID) != null) {
+                    health.removeModifier(HEALTH_ID);
+                    warden.setHealth(Math.min(warden.getHealth(), warden.getMaxHealth()));
+                }
             }
         }
     }
@@ -106,7 +118,7 @@ public final class WardenEvents {
             return;
         }
         WardenVariant.set(warden, variant);
-        applyAttributes(warden, variant);
+        applyAttributes(warden, variant, true);
         warden.setPersistenceRequired();
         if (WpConfig.CONSUME_ITEM.get() && !player.getAbilities().instabuild) {
             stack.shrink(1);
@@ -135,7 +147,26 @@ public final class WardenEvents {
         return WardenVariant.NONE;
     }
 
-    private static void applyAttributes(Warden warden, WardenVariant variant) {
+    private static void autoEnhance(Warden warden, boolean syncNow) {
+        if (!warden.isAlive()) {
+            return;
+        }
+        WardenVariant.set(warden, WardenVariant.ENDER);
+        applyAttributes(warden, WardenVariant.ENDER, false);
+        if (syncNow) {
+            Vfx.send(warden, Vfx.VARIANT, 0, WardenVariant.ENDER.ordinal());
+            WardenController c = WardenControllers.get(warden);
+            if (c != null && c.stage() > 1) {
+                Vfx.send(warden, Vfx.STAGE, 0, c.stage());
+            }
+        }
+    }
+
+    private static boolean shouldPreventDig(Warden warden, WardenController c) {
+        return warden.isPersistenceRequired() || warden.hasCustomName() || c.busy() || c.hazardsActive() || c.currentTarget() != null;
+    }
+
+    private static void applyAttributes(Warden warden, WardenVariant variant, boolean fullHeal) {
         CompoundTag tag = warden.getPersistentData();
         if (tag.getBoolean(WardenVariant.ATTR_KEY)) {
             return;
@@ -144,11 +175,17 @@ public final class WardenEvents {
         double healthMult = variant == WardenVariant.ENDER ? WpConfig.ENDER_HEALTH_MULTIPLIER.get() : WpConfig.HEALTH_MULTIPLIER.get();
         AttributeInstance health = warden.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {
+            float prevMax = warden.getMaxHealth();
+            float ratio = prevMax > 0.0F ? warden.getHealth() / prevMax : 1.0F;
             health.removeModifier(HEALTH_ID);
             if (Math.abs(healthMult - 1.0) > 1.0E-6) {
                 health.addPermanentModifier(new AttributeModifier(HEALTH_ID, healthMult - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             }
-            warden.setHealth(warden.getMaxHealth());
+            if (fullHeal) {
+                warden.setHealth(warden.getMaxHealth());
+            } else if (Math.abs(healthMult - 1.0) > 1.0E-6) {
+                warden.setHealth(Mth.clamp(warden.getMaxHealth() * ratio, 1.0F, warden.getMaxHealth()));
+            }
         }
         if (variant == WardenVariant.ENDER) {
             double attackMult = WpConfig.ENDER_ATTACK_MULTIPLIER.get();
@@ -194,6 +231,9 @@ public final class WardenEvents {
             return false;
         }
         Warden warden = c.warden;
+        if (warden.hasPose(Pose.EMERGING) || warden.hasPose(Pose.DIGGING)) {
+            return false;
+        }
         if (warden.getRandom().nextDouble() >= WpConfig.DODGE_CHANCE.get()) {
             return false;
         }
