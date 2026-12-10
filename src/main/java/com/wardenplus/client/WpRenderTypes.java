@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.wardenplus.WardenPlus;
 import java.util.function.Function;
 import net.minecraft.Util;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -19,55 +20,61 @@ public final class WpRenderTypes {
     public static final ResourceLocation WHITE = tex("white");
     public static final ResourceLocation VIGNETTE = tex("vignette");
 
+    // 改用粒子着色器（gbuffers_textured_lit），兼容所有光影包并保留顶点色彩，避免 spidereyes 通道丢色变白
+    private static final RenderStateShard.ShaderStateShard PARTICLE_VFX_SHADER = new RenderStateShard.ShaderStateShard(GameRenderer::getParticleShader);
+
     private static final Function<ResourceLocation, RenderType> ADDITIVE = Util.memoize(t -> RenderType.create(
             "wardenplus_additive",
-            DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
+            DefaultVertexFormat.PARTICLE,
             VertexFormat.Mode.QUADS,
             8192,
             false,
             true,
             RenderType.CompositeState.builder()
-                    .setShaderState(StateAccess.positionColorTexLightmapShader())
+                    .setShaderState(PARTICLE_VFX_SHADER)
                     .setTextureState(new RenderStateShard.TextureStateShard(t, false, false))
                     .setTransparencyState(StateAccess.lightningTransparency())
                     .setCullState(StateAccess.noCull())
                     .setLightmapState(StateAccess.lightmap())
                     .setWriteMaskState(StateAccess.colorWrite())
                     .setDepthTestState(StateAccess.lequalDepthTest())
+                    .setOutputState(StateAccess.particlesTarget())
                     .createCompositeState(false)));
 
     private static final Function<ResourceLocation, RenderType> TRANSLUCENT = Util.memoize(t -> RenderType.create(
             "wardenplus_translucent",
-            DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
+            DefaultVertexFormat.PARTICLE,
             VertexFormat.Mode.QUADS,
             8192,
             false,
             true,
             RenderType.CompositeState.builder()
-                    .setShaderState(StateAccess.positionColorTexLightmapShader())
+                    .setShaderState(PARTICLE_VFX_SHADER)
                     .setTextureState(new RenderStateShard.TextureStateShard(t, false, false))
                     .setTransparencyState(StateAccess.translucentTransparency())
                     .setCullState(StateAccess.noCull())
                     .setLightmapState(StateAccess.lightmap())
                     .setWriteMaskState(StateAccess.colorWrite())
                     .setDepthTestState(StateAccess.lequalDepthTest())
+                    .setOutputState(StateAccess.particlesTarget())
                     .createCompositeState(false)));
 
     public static final RenderType SOLID = RenderType.create(
             "wardenplus_solid",
-            DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
+            DefaultVertexFormat.PARTICLE,
             VertexFormat.Mode.QUADS,
             8192,
             true,
             false,
             RenderType.CompositeState.builder()
-                    .setShaderState(StateAccess.positionColorTexLightmapShader())
+                    .setShaderState(PARTICLE_VFX_SHADER)
                     .setTextureState(new RenderStateShard.TextureStateShard(WHITE, false, false))
                     .setTransparencyState(StateAccess.noTransparency())
                     .setCullState(StateAccess.noCull())
                     .setLightmapState(StateAccess.lightmap())
                     .setWriteMaskState(StateAccess.colorDepthWrite())
                     .setDepthTestState(StateAccess.lequalDepthTest())
+                    .setOutputState(StateAccess.particlesTarget())
                     .createCompositeState(false));
 
     private WpRenderTypes() {
@@ -87,13 +94,7 @@ public final class WpRenderTypes {
 
     private static final class StateAccess extends RenderStateShard {
         private StateAccess() {
-            super("wardenplus_state_access", () -> {
-            }, () -> {
-            });
-        }
-
-        private static ShaderStateShard positionColorTexLightmapShader() {
-            return POSITION_COLOR_TEX_LIGHTMAP_SHADER;
+            super("wardenplus_state_access", () -> {}, () -> {});
         }
 
         private static TransparencyStateShard lightningTransparency() {
@@ -126,6 +127,10 @@ public final class WpRenderTypes {
 
         private static DepthTestStateShard lequalDepthTest() {
             return LEQUAL_DEPTH_TEST;
+        }
+
+        private static OutputStateShard particlesTarget() {
+            return PARTICLES_TARGET;
         }
     }
 }

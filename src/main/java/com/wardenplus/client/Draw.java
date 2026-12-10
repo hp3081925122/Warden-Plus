@@ -3,7 +3,10 @@ package com.wardenplus.client;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -15,8 +18,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public final class Draw {
-    private static final LinkedHashMap<RenderType, BufferBuilder> FIXED = new LinkedHashMap<>();
-    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediateWithBuffers(FIXED, new BufferBuilder(256));
+    private static final Set<RenderType> USED = new LinkedHashSet<>();
+    private static MultiBufferSource.BufferSource buffers;
     private static Matrix4f matrix;
     private static double cx;
     private static double cy;
@@ -29,6 +32,8 @@ public final class Draw {
     }
 
     public static void begin(PoseStack.Pose p, Camera camera, float pt) {
+        buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        USED.clear();
         matrix = p.pose();
         Vec3 c = camera.getPosition();
         cx = c.x;
@@ -40,7 +45,12 @@ public final class Draw {
     }
 
     public static void end() {
-        BUFFERS.endBatch();
+        if (buffers != null) {
+            for (RenderType type : USED) {
+                buffers.endBatch(type);
+            }
+        }
+        USED.clear();
     }
 
     public static Vec3 camera() {
@@ -60,15 +70,19 @@ public final class Draw {
     }
 
     public static VertexConsumer buffer(RenderType type) {
-        if (FIXED.isEmpty()) {
-            FIXED.put(WpRenderTypes.SOLID, new BufferBuilder(WpRenderTypes.SOLID.bufferSize()));
+        if (buffers == null) {
+            buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         }
-        FIXED.computeIfAbsent(type, t -> new BufferBuilder(t.bufferSize()));
-        return BUFFERS.getBuffer(type);
+        USED.add(type);
+        return buffers.getBuffer(type);
     }
 
     public static void v(VertexConsumer vc, double x, double y, double z, float u, float v, float r, float g, float b, float a) {
-        vc.vertex(matrix, (float) (x - cx), (float) (y - cy), (float) (z - cz)).color((int) (Mth.clamp(r, 0.0F, 1.0F) * 255.0F), (int) (Mth.clamp(g, 0.0F, 1.0F) * 255.0F), (int) (Mth.clamp(b, 0.0F, 1.0F) * 255.0F), (int) (Mth.clamp(a, 0.0F, 1.0F) * 255.0F)).uv(u, v).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        vc.vertex(matrix, (float) (x - cx), (float) (y - cy), (float) (z - cz))
+                .uv(u, v)
+                .color((int) (Mth.clamp(r, 0.0F, 1.0F) * 255.0F), (int) (Mth.clamp(g, 0.0F, 1.0F) * 255.0F), (int) (Mth.clamp(b, 0.0F, 1.0F) * 255.0F), (int) (Mth.clamp(a, 0.0F, 1.0F) * 255.0F))
+                .uv2(LightTexture.FULL_BRIGHT)
+                .endVertex();
     }
 
     public static void billboard(VertexConsumer vc, double x, double y, double z, float size, float rot, float r, float g, float b, float a) {

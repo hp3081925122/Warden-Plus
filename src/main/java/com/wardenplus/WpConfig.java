@@ -21,6 +21,7 @@ public final class WpConfig {
     public static final ForgeConfigSpec.BooleanValue BOSS_BAR;
     public static final ForgeConfigSpec.IntValue BOSS_BAR_RANGE;
     public static final ForgeConfigSpec.BooleanValue CONVERSION_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue ENHANCE_ALL_WARDENS;
     public static final ForgeConfigSpec.ConfigValue<String> ECHO_ITEM;
     public static final ForgeConfigSpec.BooleanValue ECHO_ENABLED;
     public static final ForgeConfigSpec.ConfigValue<String> ENDER_ITEM;
@@ -61,8 +62,9 @@ public final class WpConfig {
         BOSS_BAR = b.comment("战斗时是否显示 Boss 血条 / Show a boss bar while fighting").define("bossBar", true);
         BOSS_BAR_RANGE = b.comment("Boss 血条显示范围（格） / Boss bar range in blocks").defineInRange("bossBarRange", 48, 8, 256);
         b.pop();
-        b.comment("转化设置：自然生成的都是普通监守者，用物品右键转化 / Conversion: natural Wardens are vanilla, right click with an item to convert").push("conversion");
+        b.comment("转化设置：默认自然生成的都是普通监守者并可用物品右键转化，也可开启将所有监守者自动改为强化版本 / Conversion: by default natural Wardens are vanilla and converted by right-clicking with an item, or enable converting all Wardens automatically").push("conversion");
         CONVERSION_ENABLED = b.comment("是否允许右键转化 / Allow right click conversion").define("enabled", true);
+        ENHANCE_ALL_WARDENS = b.comment("是否将所有普通监守者自动改为强化版（末影监守者）；开启后自然生成与已加载的普通监守者都会直接变为末影监守者，未命名且脱战后仍按原版逻辑钻地消失 / Automatically turn all vanilla Wardens into the enhanced version (Ender Warden); applies to newly spawned and loaded vanilla Wardens, while unnamed ones still dig away after leaving combat").define("enhanceAllWardens", false);
         ECHO_ENABLED = b.comment("是否允许转化为回响监守者（暂未开放） / Allow converting into the Echo Warden (not released yet)").define("echoEnabled", false);
         ECHO_ITEM = b.comment("转化为回响监守者的物品 ID / Item ID that converts into the Echo Warden").define("echoItem", "minecraft:echo_shard");
         ENDER_ITEM = b.comment("转化为末影监守者的物品 ID / Item ID that converts into the Ender Warden").define("enderItem", "minecraft:ender_pearl");
