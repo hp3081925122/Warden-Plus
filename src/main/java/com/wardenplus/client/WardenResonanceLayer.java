@@ -30,7 +30,7 @@ public final class WardenResonanceLayer extends RenderLayer<WardenRenderState, W
         float awaken = s.stage >= 2 ? 1.0F : s.awaken;
         float alpha = Mth.clamp((0.35F + 0.4F * heart + 0.2F * wave) * awaken, 0, 1);
         int color = s.variant == 2 ? ARGB.color((int)(alpha * 255), 185, 90, 255) : ARGB.color((int)(alpha * 255), 70, 230, 255);
-        collector.submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(VEINS), light, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor, null);
+        collector.submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(VEINS), light, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor);
     }
     private static Warden findWarden(WardenRenderState state) {
         if (Minecraft.getInstance().level == null) return null;

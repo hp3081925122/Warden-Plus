@@ -74,7 +74,7 @@ public final class VoidLoopSkill extends WardenSkill {
         Vec3 h = hand(w);
         held.teleportTo(h.x, h.y - held.getBbHeight() * 0.5, h.z);
         held.setDeltaMovement(Vec3.ZERO);
-        held.hurtMarked = true;
+        held.needsSync = true;
         held.resetFallDistance();
     }
 
@@ -200,7 +200,7 @@ public final class VoidLoopSkill extends WardenSkill {
 
     private void launch() {
         held.setDeltaMovement(0, -fallSpeed, 0);
-        held.hurtMarked = true;
+        held.needsSync = true;
         held.resetFallDistance();
     }
 
@@ -216,7 +216,7 @@ public final class VoidLoopSkill extends WardenSkill {
         held.hurt(Combat.physical(w), damage); if (true) {
             double resist = Mth.clamp(1.0 - held.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
             held.setDeltaMovement(0, 0.35 * resist, 0);
-            held.hurtMarked = true;
+            held.needsSync = true;
         }
         for (LivingEntity e : Combat.victims(w, new AABB(at, at).inflate(4.0, 2.5, 4.0))) {
             if (e == held || e.distanceToSqr(at) > 16.0) {

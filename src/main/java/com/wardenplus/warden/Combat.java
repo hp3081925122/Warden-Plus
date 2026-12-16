@@ -54,7 +54,7 @@ public final class Combat {
         if (up > 0) {
             target.setDeltaMovement(target.getDeltaMovement().add(0.0, up * scale * resist, 0.0));
         }
-        target.hurtMarked = true;
+        target.needsSync = true;
     }
 
     public static void pull(LivingEntity target, Vec3 center, double strength) {

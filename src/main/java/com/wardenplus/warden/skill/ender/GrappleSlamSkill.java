@@ -144,7 +144,7 @@ public final class GrappleSlamSkill extends WardenSkill {
         }
         held.teleportTo(pos.x, pos.y - held.getBbHeight() * 0.5, pos.z);
         held.setDeltaMovement(Vec3.ZERO);
-        held.hurtMarked = true;
+        held.needsSync = true;
         held.resetFallDistance();
     }
 

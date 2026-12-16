@@ -72,7 +72,7 @@ public final class EnderSwapSkill extends WardenSkill {
         EnderOps.teleport(w, target, wp);
         EnderOps.teleport(w, w, wardenDest);
         target.setDeltaMovement(Vec3.ZERO);
-        target.hurtMarked = true;
+        target.needsSync = true;
         swapped = true;
         c.face(target.position());
         sound(w, SoundEvents.ILLUSIONER_MIRROR_MOVE, 2.0F, 0.6F);

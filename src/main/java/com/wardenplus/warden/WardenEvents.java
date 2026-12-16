@@ -124,7 +124,7 @@ public final class WardenEvents {
         if (WpConfig.CONSUME_ITEM.get() && !player.getAbilities().instabuild) {
             stack.shrink(1);
         }
-        player.swing(event.getHand(), true);
+        player.swing(event.getHand(), net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
         Vfx.send(warden, Vfx.VARIANT, 0, variant.ordinal());
         WardenController c = WardenControllers.get(warden);
         if (c != null) {

@@ -173,7 +173,7 @@ public final class RiftOctetSkill extends WardenSkill {
         Vec3 back = EnderOps.standAt(e, center.x, center.y, center.z);
         EnderOps.teleport(w, e, back != null ? back : center);
         e.setDeltaMovement(Vec3.ZERO);
-        e.hurtMarked = true;
+        e.needsSync = true;
     }
 
     private void release(WardenController c) {

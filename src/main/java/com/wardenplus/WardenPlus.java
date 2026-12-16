@@ -12,7 +12,7 @@ public final class WardenPlus {
 
     public WardenPlus(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(WpNetwork::register);
-        modContainer.registerConfig(ModConfig.Type.COMMON, WpConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.LOCAL, WpConfig.SPEC);
     }
 }
 

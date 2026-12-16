@@ -43,7 +43,7 @@ public final class SnareHazard implements Hazard {
                 e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 2), warden);
                 Vec3 v = e.getDeltaMovement();
                 e.setDeltaMovement(v.x * 0.1, Math.min(v.y, -0.25), v.z * 0.1);
-                e.hurtMarked = true;
+                e.needsSync = true;
             }
         }
         return false;
