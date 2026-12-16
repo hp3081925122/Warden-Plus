@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.wardenplus.mixin",
   "compatibilityLevel": "JAVA_17",
+  "refmap": "wardenplus.refmap.json",
   "mixins": [
     "WardenMixin",
     "MobLootMixin"

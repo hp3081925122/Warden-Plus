@@ -1,10 +1,22 @@
-// 当前文件只保留最小的 Forge 开发、构建和运行配置。
+// 当前文件包含 Forge 1.20.1 与 Sponge MixinGradle 重映射配置。
+buildscript {
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
+}
+
 plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
+
+apply plugin: 'org.spongepowered.mixin'
 
 repositories {
     maven {
@@ -42,6 +54,11 @@ minecraft {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+mixin {
+    add sourceSets.main, "${project.mod_id}.refmap.json"
+    config "${project.mod_id}.mixins.json"
+}
+
 dependencies {
     implementation "org.hp.hpslib:hpslib:${project.hpslib_version}"
     minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
@@ -50,9 +67,7 @@ dependencies {
     implementation fg.deobf("curse.maven:jade-324717:8591319")
     implementation fg.deobf("curse.maven:advanced-core-info-1661923:9002615")
     implementation fg.deobf("curse.maven:advanced-loot-info-1205426:9002619")
-    compileOnly "io.github.llamalad7:mixinextras-common:0.4.1"
-    annotationProcessor "io.github.llamalad7:mixinextras-common:0.4.1"
-    runtimeOnly fg.deobf("io.github.llamalad7:mixinextras-forge:0.4.1")
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
 tasks.named('processResources', ProcessResources).configure {
