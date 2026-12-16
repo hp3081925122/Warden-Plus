@@ -1,8 +1,8 @@
-// 当前文件使用 Minecraft 26.1.2 NeoForge 的开发、构建和运行配置。
+// 当前文件使用 Minecraft 26.2 NeoForge 的开发、构建和运行配置。
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.140'
+    id 'net.neoforged.moddev' version '2.0.148'
 }
 
 repositories {
@@ -63,14 +63,11 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
     implementation "org.hp.hpslib:hpslib:${project.hpslib_version}"
-    implementation "net.neoforged:neoforge:${project.neo_version}"
-    implementation "curse.maven:just-enough-characters-250702:8413185"
-    implementation "curse.maven:jade-324717:8651070"
-    // 开发环境加入 Advanced Loot Info，查看战利品表和村民交易信息。
-    implementation "curse.maven:advanced-loot-info-1205426:8169069"
 }
 
 tasks.withType(ProcessResources).configureEach {
+    def metadataProperties = new Properties()
+    file('gradle.properties').withReader('UTF-8') { metadataProperties.load(it) }
     def replaceProperties = [
             hpslib_version_range: project.hpslib_version_range,
             minecraft_version: project.minecraft_version,
@@ -83,7 +80,7 @@ tasks.withType(ProcessResources).configureEach {
             mod_license: project.mod_license,
             mod_version: project.mod_version,
             mod_authors: project.mod_authors,
-            mod_description: project.mod_description
+            mod_description: metadataProperties.getProperty('mod_description')
     ]
     inputs.properties replaceProperties
 

@@ -49,7 +49,7 @@ public final class Combat {
             dz = target.getRandom().nextDouble() - 0.5;
         }
         if (horizontal > 0) {
-            target.knockback(horizontal * scale, dx, dz);
+            target.knockback(horizontal * scale, dx, dz, target.damageSources().generic(), 0.0F);
         }
         if (up > 0) {
             target.setDeltaMovement(target.getDeltaMovement().add(0.0, up * scale * resist, 0.0));

@@ -2,13 +2,12 @@ package com.wardenplus.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -17,9 +16,9 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 public final class Draw {
-    private static final Set<RenderType> USED = new LinkedHashSet<>();
-    private static MultiBufferSource.BufferSource buffers;
-    private static Matrix4f matrix;
+    private static final Map<RenderType, BatchConsumer> BATCHES = new LinkedHashMap<>();
+    private static SubmitNodeCollector collector;
+    private static PoseStack poseStack;
     private static double cx;
     private static double cy;
     private static double cz;
@@ -27,29 +26,71 @@ public final class Draw {
     private static Vector3fc up;
     public static float partial;
 
+    private static final class BatchConsumer implements VertexConsumer {
+        final FloatArrayList data = new FloatArrayList(256);
+
+        void push(float x, float y, float z, float u, float v, float r, float g, float b, float a) {
+            data.add(x);
+            data.add(y);
+            data.add(z);
+            data.add(u);
+            data.add(v);
+            data.add(r);
+            data.add(g);
+            data.add(b);
+            data.add(a);
+        }
+
+        @Override public VertexConsumer addVertex(float x, float y, float z) { return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
+        @Override public VertexConsumer setColor(int color) { return this; }
+        @Override public VertexConsumer setUv(float u, float v) { return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+        @Override public VertexConsumer setLineWidth(float width) { return this; }
+    }
+
     private Draw() {
     }
 
-    public static void begin(PoseStack.Pose p, Camera camera, float pt) {
-        buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        USED.clear();
-        matrix = p.pose();
-        Vec3 c = camera.position();
+    public static void begin(SubmitNodeCollector submitCollector, PoseStack stack, CameraRenderState camera, float pt) {
+        collector = submitCollector;
+        poseStack = stack;
+        for (BatchConsumer batch : BATCHES.values()) {
+            batch.data.clear();
+        }
+        Vec3 c = camera.pos;
         cx = c.x;
         cy = c.y;
         cz = c.z;
-        left = camera.leftVector();
-        up = camera.upVector();
+        left = new Vector3f(-1.0F, 0.0F, 0.0F).rotate(camera.orientation);
+        up = new Vector3f(0.0F, 1.0F, 0.0F).rotate(camera.orientation);
         partial = pt;
     }
 
     public static void end() {
-        if (buffers != null) {
-            for (RenderType type : USED) {
-                buffers.endBatch(type);
+        if (collector != null && poseStack != null) {
+            for (Map.Entry<RenderType, BatchConsumer> entry : BATCHES.entrySet()) {
+                FloatArrayList list = entry.getValue().data;
+                if (list.isEmpty()) {
+                    continue;
+                }
+                float[] verts = list.toFloatArray();
+                list.clear();
+                collector.submitCustomGeometry(poseStack, entry.getKey(), (pose, vc) -> {
+                    Matrix4f mat = pose.pose();
+                    for (int i = 0; i < verts.length; i += 9) {
+                        vc.addVertex(mat, verts[i], verts[i + 1], verts[i + 2])
+                                .setUv(verts[i + 3], verts[i + 4])
+                                .setColor(verts[i + 5], verts[i + 6], verts[i + 7], verts[i + 8])
+                                .setLight(0xF000F0);
+                    }
+                });
             }
         }
-        USED.clear();
+        collector = null;
+        poseStack = null;
     }
 
     public static Vec3 camera() {
@@ -69,15 +110,19 @@ public final class Draw {
     }
 
     public static VertexConsumer buffer(RenderType type) {
-        if (buffers == null) {
-            buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        }
-        USED.add(type);
-        return buffers.getBuffer(type);
+        return BATCHES.computeIfAbsent(type, ignored -> new BatchConsumer());
     }
 
     public static void v(VertexConsumer vc, double x, double y, double z, float u, float v, float r, float g, float b, float a) {
-        vc.addVertex(matrix, (float) (x - cx), (float) (y - cy), (float) (z - cz)).setUv(u, v).setColor(r, g, b, Mth.clamp(a, 0.0F, 1.0F)).setLight(0xF000F0);
+        float cr = Mth.clamp(r, 0.0F, 1.0F);
+        float cg = Mth.clamp(g, 0.0F, 1.0F);
+        float cb = Mth.clamp(b, 0.0F, 1.0F);
+        float ca = Mth.clamp(a, 0.0F, 1.0F);
+        if (vc instanceof BatchConsumer batch) {
+            batch.push((float) (x - cx), (float) (y - cy), (float) (z - cz), u, v, cr, cg, cb, ca);
+            return;
+        }
+        vc.addVertex((float) (x - cx), (float) (y - cy), (float) (z - cz)).setUv(u, v).setColor(cr, cg, cb, ca).setLight(0xF000F0);
     }
 
     public static void billboard(VertexConsumer vc, double x, double y, double z, float size, float rot, float r, float g, float b, float a) {

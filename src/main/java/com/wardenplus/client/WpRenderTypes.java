@@ -25,19 +25,19 @@ public final class WpRenderTypes {
     public static final Identifier WHITE = tex("white");
     public static final Identifier VIGNETTE = tex("vignette");
 
-    // 基于原版粒子着色器派生双面管线，确保在所有光影包下正确保留顶点染色
+    // 基于原版粒子着色器派生双面管线，适配 26.2 Reverse-Z 深度测试并确保在光影包下正确保留顶点染色
     private static final RenderPipeline ADDITIVE_PIPELINE = RenderPipelines.TRANSLUCENT_PARTICLE.toBuilder()
             .withLocation(Identifier.fromNamespaceAndPath(WardenPlus.MOD_ID, "pipeline/vfx_particle_additive"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
     private static final RenderPipeline TRANSLUCENT_PIPELINE = RenderPipelines.TRANSLUCENT_PARTICLE.toBuilder()
             .withLocation(Identifier.fromNamespaceAndPath(WardenPlus.MOD_ID, "pipeline/vfx_particle_translucent"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
     private static final RenderPipeline SOLID_PIPELINE = RenderPipelines.OPAQUE_PARTICLE.toBuilder()
@@ -52,7 +52,6 @@ public final class WpRenderTypes {
                     .useLightmap()
                     .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                     .sortOnUpload()
-                    .bufferSize(8192)
                     .createRenderSetup()));
     private static final Function<Identifier, RenderType> TRANSLUCENT = Util.memoize(t -> RenderType.create(
             "wardenplus_translucent",
@@ -61,7 +60,6 @@ public final class WpRenderTypes {
                     .useLightmap()
                     .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                     .sortOnUpload()
-                    .bufferSize(8192)
                     .createRenderSetup()));
     public static final RenderType SOLID = RenderType.create(
             "wardenplus_solid",
@@ -69,7 +67,6 @@ public final class WpRenderTypes {
                     .withTexture("Sampler0", WHITE)
                     .useLightmap()
                     .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
-                    .bufferSize(8192)
                     .createRenderSetup());
 
     private WpRenderTypes() {

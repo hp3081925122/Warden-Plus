@@ -4,7 +4,7 @@ import com.wardenplus.WardenPlus;
 
 import net.minecraft.client.renderer.entity.WardenRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,7 +21,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
-        WardenRenderer warden = event.getRenderer(EntityType.WARDEN);
+        WardenRenderer warden = event.getRenderer(EntityTypes.WARDEN);
         if (warden != null) {
             WardenRenderer renderer = warden;
             renderer.addLayer(new WardenResonanceLayer(renderer));
